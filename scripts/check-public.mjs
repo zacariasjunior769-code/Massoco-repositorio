@@ -24,6 +24,10 @@ try {
     if((await fetch(url+'/favicon.svg').catch(()=>null))?.ok)break
     await delay(200)
   }
+  const admin=await fetch(url+'/admin')
+  assert.equal(admin.status,200)
+  assert.ok((await admin.text()).includes('Abrir área editorial'))
+  assert.equal((await fetch(url+'/api/autores')).status,403)
   const [home,articles,metrics]=await Promise.all(['/', '/api/artigos', '/api/visualizacoes?pagina=inicio'].map(p=>fetch(url+p)))
   assert.equal(home.status,200)
   assert.equal(articles.status,200)
@@ -36,7 +40,7 @@ try {
   assert.ok(lead && html.includes(lead.title))
   assert.ok(!html.includes('Acervo indisponível'))
   for(const a of expected)assert.ok(html.includes('href="#/artigo/'+a.id+'"'))
-  for(const path of ['capa','artigos','sessao']){
+  for(const path of ['capa','artigos','sessao','autores','recuperar']){
     const res=await fetch(url+'/api/'+path,{method:'POST',headers:{'x-massoco':'editar'},body:'{}'})
     assert.equal(res.status,403)
   }

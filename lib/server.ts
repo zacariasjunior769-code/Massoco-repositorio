@@ -41,7 +41,7 @@ export function config(){
 export async function service(path:string, options:RequestInit={}, token?:string) {
   const {url,secret,key}=config()
   const headers=new Headers(options.headers)
-  headers.set('apikey',path.startsWith('/auth/')?key:secret)
+  headers.set('apikey',path.startsWith('/auth/')&&!path.startsWith('/auth/v1/admin/')?key:secret)
   if(token) headers.set('authorization','Bearer '+token)
   return fetch(url+path,{...options,headers,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)})
 }

@@ -40,6 +40,7 @@ jobs:
             file_size_limit bigint, allowed_mime_types text[]
           );
           \i supabase/001_massoco.sql
+          \i supabase/002_autores.sql
           \i supabase/verificar.sql
           SQL
       - name: Instalar e testar

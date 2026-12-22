@@ -50,9 +50,9 @@ O ensaio percorre larguras de 390, 820 e 1440 píxeis nos dois modos, com dados 
 
 A ligação à base de dados substitui a leitura da origem. Migrar e validar todos os artigos, capas e contagens antes de ativar as quatro variáveis em produção. Uma base de dados vazia mostra apenas as demonstrações. Uma configuração completa com credenciais inválidas pode causar um erro 503. Nessa situação a aplicação não mistura dados dos dois sistemas.
 
-1. Reservar um projeto Supabase vazio para ensaio. Manter a produção isolada. Usar um projeto dedicado à Massoco, com a API de dados ativa. Não expor o esquema massoco_private.
-2. Executar supabase/001_massoco.sql uma vez no SQL Editor. Cria o esquema, as tabelas com RLS, cinco funções limitadas a service_role e o armazenamento privado massoco-capas. Executar supabase/verificar.sql numa base de ensaio vazia. O ensaio termina com ROLLBACK.
-3. Na autenticação, ativar o fornecedor de email. Desativar a inscrição aberta. Criar e confirmar apenas a conta editorial aprovada. Guardar o UUID de Auth e configurar regras de limitação de pedidos antes da abertura ao público.
+1. Num projeto existente, executar primeiro apenas `supabase/000_diagnostico.sql`. É uma consulta de leitura. Verificar os nomes e as versões das estruturas existentes e fazer uma cópia antes da migração. Se as tabelas forem diferentes, adaptar a migração à origem antes de ativar a ligação. Reservar uma base temporária para ensaio. Manter a produção isolada. Usar um projeto dedicado à Massoco, com a API de dados ativa. Não expor o esquema massoco_private.
+2. Apenas quando o esquema, as funções e o balde da Massoco ainda não existirem, executar `supabase/001_massoco.sql` uma vez no SQL Editor. Cria o esquema, as tabelas com RLS, cinco funções limitadas a service_role e o armazenamento privado massoco-capas. Com o esquema 001 confirmado, aplicar `supabase/002_autores.sql` uma só vez se os perfis ainda não existirem. A migração regista as assinaturas reais existentes. Executar `supabase/verificar.sql` exclusivamente numa base de ensaio vazia com as duas migrações. O ensaio termina com ROLLBACK.
+3. Em Authentication → Users, identificar a conta de proprietário com email confirmado e acesso por palavra-passe. Criar a conta apenas se necessário. Não modificar outras contas nem as opções globais de registo de um projeto partilhado. Guardar o UUID de Auth e configurar regras de limitação de pedidos antes da abertura ao público.
 4. Copiar .env.example para .env.local e preencher localmente. Na Vercel configurar os valores de cada ambiente pelo painel. Nunca copiar as chaves para o navegador, Git, mensagens ou registos.
 
 | Variável | Origem |
@@ -73,7 +73,17 @@ npm run build
 npm start
 ```
 
-Abrir [a página inicial local](http://localhost:3000) e a [entrada editorial](http://localhost:3000/?editar=1). Uma conta sem o UUID de editor deve ser recusada. Verificar leitura, rascunhos, edição, carregamento de capa, pré-visualização e saída.
+Abrir [a página inicial local](http://localhost:3000) e a [entrada editorial](http://localhost:3000/admin). Uma conta sem o UUID de editor deve ser recusada. Verificar leitura, rascunhos, edição, carregamento de capa, pré-visualização e saída.
+
+## Gestão e recuperação
+
+- O proprietário entra em `/admin`. O painel mostra publicados, rascunhos, exemplos, totais por período e visualizações por texto. Uma conta de autor é uma ficha editorial e não permite iniciar sessão.
+- Em **Gerir autores**, criar ou editar o nome e o país. Uma assinatura exata identifica um autor. Usar assinaturas diferentes para homónimos. Guardar a ficha atualiza os artigos e rascunhos associados. A ficha só pode ser eliminada quando já não tiver textos. O público vê apenas autores com textos publicados.
+- No editor de artigos, selecionar uma assinatura ou escrever uma nova, escolher uma imagem ou carregar JPEG, PNG ou WebP, e usar **Destacar na página inicial**. Entre destaques reais, o mais recente tem prioridade. Para mudar o destaque para um artigo antigo, desmarcar primeiro os mais recentes.
+- Em **Authentication → URL Configuration → Redirect URLs**, adicionar apenas a ligação exata `https://massoco-edition.vercel.app/admin/recuperar` sem remover destinos existentes. O modelo de recuperação deve usar a ligação de confirmação do Supabase (`{{ .ConfirmationURL }}`). Se o projeto usar outro modelo, adaptar o fluxo antes de alterar qualquer modelo partilhado. Confirmar a entrega ao endereço do proprietário. O serviço de email padrão do Supabase limita os destinatários à equipa do projeto, salvo configuração de SMTP próprio.
+- O botão **Esqueci-me da palavra-passe** usa Supabase Auth. A página retira a credencial temporária do endereço, sem a guardar em armazenamento local. O servidor valida o utilizador confirmado, compara o UUID e altera a palavra-passe com a credencial da própria pessoa. A seguir pede nova entrada. A resposta ao pedido inicial é igual para endereços conhecidos e desconhecidos. Em caso de falha de envio, consultar os registos de Auth e as limitações de envio.
+- Usar as chaves atuais `sb_publishable_…` e `sb_secret_…` apenas no servidor. A chave secreta dá acesso privilegiado ao projeto. Nunca a enviar por mensagem ou colocar no código. Numa instalação com dados de outra aplicação, avaliar o isolamento antes de conceder esse acesso.
+- Depois da ativação, verificar a entrada, a recuperação real do email, a edição de um rascunho e as estatísticas. A Vercel Drop sem integração Git exige o envio manual da pasta atualizada para o mesmo projeto. Não usar o painel da versão anterior enquanto se alteram as variáveis de produção.
 
 ## Migrar o acervo
 
@@ -93,6 +103,9 @@ Abrir [a página inicial local](http://localhost:3000) e a [entrada editorial](h
 
 ## Referências
 
+- [Recuperação por email](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail)
+- [Endereços de retorno](https://supabase.com/docs/guides/auth/redirect-urls)
+- [Entrega de email](https://supabase.com/docs/guides/auth/auth-smtp)
 - [Chaves da API do Supabase](https://supabase.com/docs/guides/getting-started/api-keys)
 - [Sessões de autenticação](https://supabase.com/docs/guides/auth/sessions)
 - [Permissões das funções SQL](https://supabase.com/docs/guides/database/functions)

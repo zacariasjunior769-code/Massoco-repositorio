@@ -2,17 +2,18 @@
 import React, {useEffect,useRef,useState} from 'react';
 import {Pencil,Plus,X,Eye,LockKeyhole,Upload,Check,Trash2,BookOpen} from 'lucide-react';
 import {Article,coverSrc,covers,newArticle,search,topics} from '@/lib/model';
+import {useProfiles} from './bylines';
 import {Audience,Counter,useSummary} from './audience';
 import {Demo,Dropdown,Empty,Kicker,SearchBox,dateText,linkFor,useLibrary} from './ui';
 
-export function Dashboard(){
+export function Dashboard({author=''}:{author?:string}){
  const meter=useSummary();
  const {items,save,ready,notify}=useLibrary();
  const [q,setQ]=useState(''), [filter,setFilter]=useState('');
  const [remove,setRemove]=useState<Article>();
  const [working,setWorking]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null)
- const found=search(items,q).filter(a=>!filter||(filter==='demo'?a.demo:a.status===filter)).sort((a,b)=>Number(a.demo)-Number(b.demo)||b.date.localeCompare(a.date))
+ const found=search(items,q,"",author).filter(a=>!filter||(filter==='demo'?a.demo:a.status===filter)).sort((a,b)=>Number(a.demo)-Number(b.demo)||b.date.localeCompare(a.date))
  async function destroy(){
     if(!remove)return;
     setWorking(true);
@@ -22,9 +23,17 @@ export function Dashboard(){
  }
  return <div className="wrap page">
     <Kicker>Massoco</Kicker>
-    <div className="sectionbar"><h1>Área editorial</h1><a href="#/novo" className="button"><Plus size={19}/>Novo artigo</a></div>
+    <div className="sectionbar"><h1>Área editorial</h1><div className="rowbtn actions"><a className="button outline" href="#/gestao-autores">Gerir autores</a><a href="#/novo" className="button"><Plus size={19}/>Novo artigo</a></div></div>
     <p className="priv"><LockKeyhole size={16}/>Só a sua conta pode editar. Qualquer pessoa com o link pode ler os artigos do acervo. Os rascunhos são privados.</p>
+    <div className="overview">
+     <span><b>{items.filter(a=>!a.demo&&a.status==='published').length}</b> Publicados</span>
+     <span><b>{items.filter(a=>a.status==='draft').length}</b> Rascunhos</span>
+     <span><b>{items.filter(a=>a.demo&&a.status==='published').length}</b> Demonstrações</span>
+     <a className="textbtn" href="/">Ver portal ↗</a>
+    </div>
     <Audience meter={meter} articles={items}/>
+    <h2>Artigos</h2>
+    {author&&<p className="notice">Textos de {author} · <a className="textbtn" href="#/editorial">Mostrar todos</a></p>}
     <div className="searchline dash"><SearchBox value={q} set={setQ}/><Dropdown label="Filtrar artigos" value={filter} onChange={setFilter}><option value="">Todos os artigos</option><option value="published">No acervo</option><option value="draft">Rascunhos</option><option value="demo">Demonstrações</option></Dropdown></div>
     <div className="rows">
     {found.map(a=><div key={a.id} className="adminrow">
@@ -63,7 +72,8 @@ export function Editor({original}:{original?:Article}){
   const [cover,setCover]=useState<Blob|null>(null),[url,setUrl]=useState('');
   const [dirty,setDirty]=useState(false)
   const file=useRef<HTMLInputElement>(null)
-  const authors=[...new Set(items.filter(t=>!t.demo).map(t=>t.author).filter(Boolean))]
+  const {profiles,problem}=useProfiles()
+  const authors=[...new Set([...profiles.map(p=>p.name),...items.filter(t=>!t.demo).map(t=>t.author).filter(Boolean)])]
   function change(p:Partial<Article>){setDirty(true);set(v=>({...v,...p}));setError('')}
   useEffect(()=>{
     if(!cover){setUrl('');return}
@@ -108,7 +118,8 @@ export function Editor({original}:{original?:Article}){
     <form onSubmit={submit} hidden={preview}>
     <fieldset disabled={busy}>
     <label className="wide">Título<input maxLength={190} required placeholder="Título do artigo" value={a.title} onChange={e=>change({title:e.target.value})}/></label>
-    <label>Autor<input list="nomes" maxLength={110} required={!draft} value={a.author} onChange={e=>{const author=e.target.value;const item=items.find(v=>!v.demo&&v.author===author);change({author,country:item?.country||a.country})}} placeholder="Nome de quem assina"/></label>
+    <label>Autor<input list="nomes" maxLength={110} required={!draft} value={a.author} onChange={e=>{const author=e.target.value;const item=profiles.find(p=>p.name===author)||items.find(v=>!v.demo&&v.author===author);change({author,country:item?.country??a.country})}} placeholder="Nome de quem assina"/></label>
+    {problem&&<p className="wide hint">Fichas indisponíveis. Pode escrever a assinatura manualmente.</p>}
     <datalist id="nomes">{authors.map(s=><option key={s}>{s}</option>)}</datalist>
     <label>País do autor (opcional)<input maxLength={90} value={a.country} onChange={e=>change({country:e.target.value})} placeholder="País"/></label>
     <label>Tema<Dropdown label="Tema" value={a.topic} onChange={t=>change({topic:t as Article["topic"]})}>{topics.map(v=><option key={v}>{v}</option>)}</Dropdown></label>

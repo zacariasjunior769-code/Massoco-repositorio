@@ -17,7 +17,7 @@ export async function sessionCookies() {
     }
   }
 }
-async function verify(token:string) {
+export async function verify(token:string) {
   const res=await service('/auth/v1/user',{},token)
   if([400,401,403].includes(res.status))return null
   if(!res.ok)throw new ServiceError('auth-'+res.status)

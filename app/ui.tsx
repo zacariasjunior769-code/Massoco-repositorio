@@ -23,7 +23,7 @@ function Emblem(){
   return <svg className="emblem" width="36" height="20" viewBox="0 0 36 20" fill="none" stroke="currentColor" strokeLinejoin="miter" aria-hidden="true"><path d="M1.5 10 9 2l7.5 8L9 18zm9 0L18 2l7.5 8-7.5 8zm9 0L27 2l7.5 8-7.5 8z" strokeWidth="2.1"/></svg>
 }
 export function Kicker({children}:{children:React.ReactNode}){return <div className="kicker"><Emblem/>{children}</div>}
-export function Mark(){return <a className="wordmark" href="#/" aria-label="Massoco — Início">Massoco<span>.</span></a>}
+export function Mark(){return <a className="wordmark" href="/#/" aria-label="Massoco — Início">Massoco<span>.</span></a>}
 const nav=[['','Início'],['acervo','Acervo'],['autores','Autores'],['sobre','Sobre']];
 export function Header({page}:{page:string}){
  const [menu,setMenu]=useState(false);
@@ -33,25 +33,25 @@ export function Header({page}:{page:string}){
    const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setMenu(false)}
    window.addEventListener("keydown",esc);return ()=>window.removeEventListener('keydown',esc)
  },[])
- const headerNav=nav.map(([route,name])=><a key={route} href={'#/'+route} aria-current={(page===route||route==='acervo'&&page==='artigo')?'page':undefined} onClick={()=>setMenu(false)}>{name}</a>)
+ const headerNav=nav.map(([route,name])=><a key={route} href={'/#/'+route} aria-current={(page===route||route==='acervo'&&page==='artigo')?'page':undefined} onClick={()=>setMenu(false)}>{name}</a>)
  return <header className="mast"><div className="wrap top">
     <Mark/>
     <nav className="desktop" aria-label="Menu principal">{headerNav}</nav>
     <div className="tools">
-      <a className="icon" aria-label="Pesquisar no acervo" title="Pesquisar" href="#/acervo?pesquisar=1"><Search size={22}/></a>
-      <a className={'icon has-book'+(page==='guardados'?' selected':'')} aria-label="Artigos guardados" title="Guardados" href="#/guardados"><Bookmark size={22}/>{live.some(a=>bookmarks.includes(a.id))&&<i/>}</a>
+      <a className="icon" aria-label="Pesquisar no acervo" title="Pesquisar" href="/#/acervo?pesquisar=1"><Search size={22}/></a>
+      <a className={'icon has-book'+(page==='guardados'?' selected':'')} aria-label="Artigos guardados" title="Guardados" href="/#/guardados"><Bookmark size={22}/>{live.some(a=>bookmarks.includes(a.id))&&<i/>}</a>
       {canEdit&&<><span className="vr"/>
-      <a className="button outline studio" href="#/editorial"><PenLine size={17}/>Área editorial</a></>}
+      <a className="button outline studio" href="/admin"><PenLine size={17}/>Área editorial</a></>}
       <button className="icon mobile" aria-label={menu?'Fechar menu':'Abrir menu'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
     </div>
   </div>
-  {menu&&<nav className="mininav wrap" aria-label="Menu móvel">{headerNav}<a href="#/guardados" onClick={()=>setMenu(false)}>Guardados</a><a href="#/editorial" onClick={()=>setMenu(false)}>Área editorial</a></nav>}</header>
+  {menu&&<nav className="mininav wrap" aria-label="Menu móvel">{headerNav}<a href="/#/guardados" onClick={()=>setMenu(false)}>Guardados</a><a href="/admin" onClick={()=>setMenu(false)}>Área editorial</a></nav>}</header>
 }
 export function Footer(){
  const {canEdit,notify,counts}=useLibrary();
  return <footer><div className="wrap"><div className="footrow"><div><Mark/><p>Comunicação, cultura e sociedade</p></div>
- <nav aria-label="Rodapé">{nav.slice(1).map(([p,n])=><a key={p} href={'#/'+p}>{n}</a>)}{canEdit&&<a href="#/editorial">Área editorial</a>}</nav></div>
- <div className="footbase"><span>© {new Date().getFullYear()} Massoco</span>{counts&&<Counter value={counts.total} footer/>}<span>{canEdit?<button type="button" onClick={()=>logout().catch(()=>notify('Não foi possível terminar a sessão. Tente novamente.'))}>Terminar sessão</button>:<a href="#/editorial"><LockKeyhole size={14}/> Entrada editorial</a>}</span></div></div></footer>
+ <nav aria-label="Rodapé">{nav.slice(1).map(([p,n])=><a key={p} href={'/#/'+p}>{n}</a>)}{canEdit&&<a href="/admin">Área editorial</a>}</nav></div>
+ <div className="footbase"><span>© {new Date().getFullYear()} Massoco</span>{counts&&<Counter value={counts.total} footer/>}<span>{canEdit?<button type="button" onClick={()=>logout().catch(()=>notify('Não foi possível terminar a sessão. Tente novamente.'))}>Terminar sessão</button>:<a href="/admin"><LockKeyhole size={14}/> Entrada editorial</a>}</span></div></div></footer>
 }
 export function Save({article,small=false}:{article:Article,small?:boolean}){
   const {bookmarks,toggle}=useLibrary();

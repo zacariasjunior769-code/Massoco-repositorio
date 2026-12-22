@@ -309,3 +309,31 @@ textarea{resize:vertical;line-height:1.65}
 .login [role=alert]{color:#a32b11}
 .footbase button{padding:0;background:transparent;color:inherit;border:0;cursor:pointer}
 .footbase button:hover{text-decoration:underline}
+
+/* Área editorial */
+.entry{max-width:460px;margin:2vh auto 4vh;padding:clamp(22px,4vw,42px);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;background:#fffefa}
+.entrymark{display:flex;align-items:center;gap:9px;color:var(--accent);font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:.81rem}
+.entry h1{font-size:clamp(2rem,4vw,2.65rem);margin:18px 0 12px}
+.entry>p,.entry .hint{color:var(--sub);margin-bottom:20px}
+.entry .button,.entry input,.profiles input{width:100%}
+.entry .login{margin-bottom:20px}
+.login [role=alert]{margin-bottom:14px}
+.backreading{display:block;color:var(--sub);border-top:1px solid var(--line);margin-top:22px;padding-top:18px;font-size:.93rem}
+.overview,.profileRow{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;border-top:1px solid var(--line);padding:20px 0}
+.overview{margin:28px 0 -12px}
+.overview b{font:700 1.65rem/1.1 var(--serif);margin-right:4px}
+.overview a{margin-left:auto}
+.profileRow{justify-content:space-between}
+.profileRow h2{font-size:1.55rem;overflow-wrap:anywhere}
+.profileRow .info{min-width:0}
+.profiles input[type=search]{max-width:520px;margin:30px 0}
+.profiles fieldset{margin:20px 0 26px}
+.profiles .rowbtn,.actions{flex-wrap:wrap}
+@media(max-width:680px){
+  .overview{gap:14px;font-size:.91rem}
+  .overview a{margin-left:0}
+  .actions .button{padding-inline:13px;font-size:.89rem}
+  .entry{margin-top:0}
+  .profileRow .info{width:100%}
+}
+.profiles input[type=search]{border:1px solid #c4c0b6;border-radius:7px;background:#fffefa;padding:12px 15px}
