@@ -2,7 +2,25 @@
 
 Portal de comunicação, cultura e sociedade. A aplicação usa Next.js 16, React 19 e TypeScript. O servidor usa as APIs HTTP de Supabase Auth, PostgreSQL através de PostgREST e Storage. As imagens estáticas, as fontes e o conteúdo de demonstração são locais.
 
-**Estado da migração** — Cópia de trabalho para a Vercel. É necessário configurar o Supabase, validar as funções SQL e transferir os dados antes de colocar o portal em produção. O código inclui sete exemplos identificados. O artigo real «Rungula», as visualizações e os ficheiros privados permanecem na plataforma de origem.
+## Publicar sem uma base de dados nova
+
+Enquanto o Supabase estiver por configurar, a página inicial e o acervo usam a [edição original da Massoco](https://massoco.carefulseal128.chatgpt.site/). O servidor lê exclusivamente artigos publicados, sem cookies de visitantes. A pesquisa, os filtros e os guardados continuam disponíveis. O botão de gestão abre a área editorial original. As alterações públicas aparecem na próxima abertura da página, quando a origem está acessível. Não apagar esse projeto.
+
+O contador consulta o mesmo serviço da publicação original. Só transmite a chave da página ou do artigo. A área editorial local permanece bloqueada. Nesta fase o portal da Vercel trata também o editor como leitor, uma vez que a sessão editorial pertence a outro domínio. Uma falha do contador não bloqueia a leitura.
+
+Para preparar uma publicação manual, executar na raiz após instalar as dependências.
+
+```sh
+node scripts/snapshot.mjs
+npm run build
+node scripts/check-public.mjs
+```
+
+O primeiro comando guarda apenas os artigos públicos em `lib/acervo-publico.json`, excluído do Git para manter os textos fora do histórico. O último compara a página inicial e a API de leitura com essa cópia, sem gravar visualizações. Se o acervo mudar entre os dois momentos, repetir a preparação. O pacote de lançamento deve incluir esse JSON, as pastas `app`, `lib`, `public`, `scripts`, `tests` e `drizzle`, bem como `package.json`, `package-lock.json` e `tsconfig.json` na raiz. Excluir .env, cópias privadas, .git, .next e node_modules.
+
+Em caso de falha de ligação, erro 5xx ou limite de pedidos, é apresentada a edição incluída no pacote com um aviso. Sem essa cópia há apenas sete exemplos locais. A cópia não é usada se a origem negar o acesso ou responder com uma lista vazia. Atualizar o pacote após mudar ou retirar textos para que uma falha futura não mostre uma edição antiga. As capas locais acompanham o pacote. As novas imagens enviadas pelos editores dependem da origem até à migração.
+
+Para criar um projeto, iniciar sessão e enviar o ZIP no [Vercel Drop](https://vercel.com/drop). Confirmar a equipa e o nome. Esta operação publica em produção. Para atualizar um projeto Drop existente, arrastar a pasta extraída para o projeto no painel. A instalação da aplicação GitHub é opcional. Neste modo os novos commits não são publicados automaticamente. Consultar a [documentação da Vercel](https://vercel.com/docs/drop).
 
 ## Instalar e testar
 
@@ -16,7 +34,7 @@ npm run build
 npm run test:integration
 ```
 
-O último comando inicia a compilação local e um simulador HTTP, ambos temporários e limitados a 127.0.0.1. As credenciais de ensaio são aleatórias. Os testes cobrem as rotas, recursos, sessão, autorização, revisões, imagens e contadores. A pasta drizzle e lib/view-queries.ts mantêm o modelo SQLite de origem para ensaiar o comportamento histórico. A aplicação em execução usa PostgreSQL.
+O último comando inicia a compilação local e um simulador HTTP, ambos temporários e limitados a 127.0.0.1. As credenciais de ensaio são aleatórias. Os testes cobrem as rotas, recursos, sessão, autorização, revisões, imagens e contadores. A pasta drizzle e lib/view-queries.ts mantêm o modelo SQLite de origem para ensaiar o comportamento histórico. O modo com Supabase usa PostgreSQL.
 
 Para testar a interface, instalar opcionalmente Python 3 e Playwright num ambiente virtual, com um Chromium compatível.
 
@@ -26,9 +44,11 @@ python3 -m playwright install chromium
 npm run test:browser
 ```
 
-O ensaio percorre larguras de 390, 820 e 1440 píxeis e o fluxo editorial no computador. Não substitui os ensaios com serviços reais.
+O ensaio percorre larguras de 390, 820 e 1440 píxeis nos dois modos, com dados simulados, e o fluxo editorial no computador. Não substitui os ensaios com serviços reais.
 
-## Configurar Supabase
+## Configurar Supabase para gestão independente
+
+A ligação à base de dados substitui a leitura da origem. Migrar e validar todos os artigos, capas e contagens antes de ativar as quatro variáveis em produção. Uma base de dados vazia mostra apenas as demonstrações. Uma configuração completa com credenciais inválidas pode causar um erro 503. Nessa situação a aplicação não mistura dados dos dois sistemas.
 
 1. Reservar um projeto Supabase vazio para ensaio. Manter a produção isolada. Usar um projeto dedicado à Massoco, com a API de dados ativa. Não expor o esquema massoco_private.
 2. Executar supabase/001_massoco.sql uma vez no SQL Editor. Cria o esquema, as tabelas com RLS, cinco funções limitadas a service_role e o armazenamento privado massoco-capas. Executar supabase/verificar.sql numa base de ensaio vazia. O ensaio termina com ROLLBACK.
@@ -42,7 +62,7 @@ O ensaio percorre larguras de 390, 820 e 1440 píxeis e o fluxo editorial no com
 | SUPABASE_SECRET_KEY | Chave secreta do servidor para a base de dados e o armazenamento |
 | MASSOCO_EDITOR_ID | UUID do editor confirmado no Supabase Auth |
 
-A identificação antiga do ChatGPT não serve para conceder acesso. Os cookies de sessão são HttpOnly, SameSite=Lax e Secure no alojamento. A autenticação é verificada no servidor, incluindo correspondência do UUID. O servidor devolve 503 se a configuração estiver em falta. As APIs usam a mesma origem que o portal. As imagens privadas só ficam disponíveis para leitura pública quando o artigo é publicado.
+A identificação antiga do ChatGPT não serve para conceder acesso. Os cookies de sessão são HttpOnly, SameSite=Lax e Secure no alojamento. A autenticação é verificada no servidor, incluindo correspondência do UUID. As APIs usam a mesma origem que o portal. As imagens privadas só ficam disponíveis para leitura pública quando o artigo é publicado.
 
 ```sh
 cp .env.example .env.local
@@ -63,9 +83,9 @@ Abrir [a página inicial local](http://localhost:3000) e a [entrada editorial](h
 4. Enviar as capas ao armazenamento privado massoco-capas. Executar o SQL gerado no projeto vazio de ensaio. O importador recusa um destino com artigos ou estatísticas. Comparar IDs, textos completos, estados, datas, capas, totais por página e por dia. Confirmar que «Rungula» abre pela ligação original com o novo domínio.
 5. Na transição definitiva, obter uma cópia final, reconciliar quaisquer novas visualizações e evitar edições simultâneas nos dois sistemas. Manter a origem disponível durante a validação e conservar uma cópia antes da mudança. Os favoritos em localStorage e os intervalos de medição por separador não transitam automaticamente entre domínios.
 
-## GitHub e Vercel
+## Opção de publicação automática com GitHub e Vercel
 
-- Usar um repositório privado. Trabalhar num ramo de migração e rever as alterações antes da integração em main. A pasta raiz é a do package.json.
+- Manter as credenciais, exportações e textos privados fora do repositório. Trabalhar num ramo de migração e rever as alterações antes da integração em main. A pasta raiz é a do package.json.
 - Criar primeiro uma pré-visualização protegida. Evitar ligar um ramo que dispare uma publicação pública antes da validação. Escolher Next.js, Node.js 24, npm ci, npm run build e a pasta de saída predefinida. Não configurar exportação estática. As APIs requerem processamento no servidor.
 - Configurar o Supabase de ensaio nas pré-visualizações e reservar os valores de produção para o ambiente correspondente. Verificar os registos, consola, segurança, sessões, rotas e estatísticas com utilizadores autorizados e anónimos. Comparar o portal com a origem em telemóvel, tablet e computador.
 - Após validação, ligar a produção ao ramo principal e verificar um ciclo completo de pré-visualização e atualização. Confirmar HTTPS no endereço vercel.app antes de tocar no DNS. Preservar a opção de não indexação até decisão editorial. O domínio chatgpt.site não é transferido pela Vercel.

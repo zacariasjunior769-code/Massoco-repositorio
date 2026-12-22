@@ -1,4 +1,5 @@
-import {endpoint,rpc,schema,reply} from '@/lib/server'
+import {getPublicArchive} from '@/lib/public-archive'
+import {usesSupabase,endpoint,rpc,schema,reply} from '@/lib/server'
 import {permitted,writeAllowed} from '@/lib/access'
 import {access} from '@/lib/session'
 import {updated,type Article} from '@/lib/model'
@@ -6,11 +7,13 @@ import {demos} from '@/lib/demos'
 
 export const dynamic='force-dynamic'
 export const GET=endpoint(async ()=>{
+  if(!usesSupabase())return reply(await getPublicArchive())
   const {canEdit,signedIn}=await access()
   const changes=await rpc<Article[]>('listar',{p_editor:canEdit})
   return reply({items:permitted(updated(demos,changes),canEdit),canEdit,signedIn})
 })
 export const POST=endpoint(async req=>{
+  if(!usesSupabase())return reply({error:'Utilize a área editorial da Massoco para gerir os artigos.'},403)
   if(!writeAllowed(req,(await access()).canEdit))return reply({error:'Sem autorização para editar.'},403)
   const parsed=schema.safeParse(await req.json().catch(()=>null))
   if(!parsed.success)return reply({error:'Verifique os campos do artigo e a data.'},400)

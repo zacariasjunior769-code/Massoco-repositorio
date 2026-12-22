@@ -30,7 +30,7 @@ export function useMeter(page:string,editor:boolean){
         const res=await fetch('/api/visualizacoes?pagina='+encodeURIComponent(page),{
           method:add?'POST':'GET',headers:{'X-Massoco':'visualizar'},cache:'no-store',keepalive:true
         })
-        if(!res.ok){
+        if(!res.ok || res.status===204){
           if(add && lastSeen(page)===now)remember(page,previous)
           return
         }

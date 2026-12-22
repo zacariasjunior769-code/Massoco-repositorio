@@ -77,7 +77,7 @@ export function Empty({title,children}:{title:string,children?:React.ReactNode})
 export function Home(){
   const {live,ready,canEdit}=useLibrary();
   const [filter,setFilter]=useState('');
-  const a=live.find(a=>a.featured&&!a.demo)||live.find(a=>a.featured)||live[0];
+  const a=live.find(a=>a.featured&&!a.demo)||live.find(a=>!a.demo)||live.find(a=>a.featured)||live[0];
   const rest=live.filter(o=>filter?o.topic===filter:o.id!==a?.id);
   if(!a)return <section className="wrap page"><Empty title={ready?"O acervo está vazio.":"A abrir o acervo…"}>{ready&&canEdit&&<a href="#/novo" className="button">Escrever o primeiro artigo</a>}</Empty></section>;
   return <div className="wrap">
@@ -94,7 +94,7 @@ export function Home(){
     <section className="latest">
       <div className="sectionbar"><h2>Últimos artigos</h2>
       <div className="filters" role="group" aria-label="Filtrar por tema">{["",...topics].map(t=><button type="button" className="pill" aria-pressed={t===filter} key={t} onClick={()=>setFilter(t)}>{t||'Todos'}</button>)}</div></div>
-      {rest.length?<Grid items={rest.slice(0,6)}/>:<Empty title={filter?'Ainda não há artigos neste tema.':'Ainda não há outros artigos.'}/>}
+      {rest.length?<Grid items={rest.slice(0,9)}/>:<Empty title={filter?'Ainda não há artigos neste tema.':'Ainda não há outros artigos.'}/>}
       <div className="center"><a className="button outline" href={'#/acervo'+(filter?'?tema='+encodeURIComponent(filter):'')}>Ver todo o acervo</a></div>
     </section>
   </div>

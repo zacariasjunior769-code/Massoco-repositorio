@@ -56,3 +56,7 @@ yarn-error.log*
 
 __pycache__/
 *.pyc
+
+# Cópia pública local destinada ao pacote de publicação
+/lib/acervo-publico.json
+/lib/acervo-publico.json.tmp

@@ -19,6 +19,12 @@ export class ServiceError extends Error {
   constructor(public code: string){super(code)}
 }
 
+// Só mudar a fonte quando a configuração de destino estiver completa.
+export function usesSupabase(){
+  try { config(); return true }
+  catch(e) { if(e instanceof ServiceError && e.code==='configuration')return false; throw e }
+}
+
 export function config(){
   const url=process.env.SUPABASE_URL?.replace(/\/$/,'')
   const secret=process.env.SUPABASE_SECRET_KEY

@@ -23,6 +23,30 @@ with sync_playwright() as pw:
         role('link','Ler artigo').first.wait_for()
         page.wait_for_selector('footer .viewcount')
         fit()
+        if os.environ.get('PUBLIC_MODE')=='1':
+            assert page.locator('.hero h1').inner_text()=='Crónica de ensaio'
+            assert page.locator('main .grid h3').count()==7
+            role('link','Ver todo o acervo').click()
+            page.get_by_text('8 artigos',exact=True).wait_for()
+            page.get_by_label('Pesquisar artigos').fill('cronica de ensaio')
+            page.get_by_label('Filtrar por tema').select_option(label='Comunicação')
+            page.get_by_label('Filtrar por autor').select_option(label='Redação de teste')
+            page.get_by_text('1 artigo',exact=True).wait_for()
+            page.locator('main h3 a').first.click()
+            page.locator('article .prose').wait_for()
+            assert 'Fim da crónica.' in page.locator('article .prose').inner_text()
+            fit()
+            page.reload()
+            page.locator('article .prose').wait_for()
+            page.goto(url+'/?editar=1')
+            edit=role('link','Abrir área editorial')
+            edit.wait_for()
+            assert edit.get_attribute('href')=='https://massoco.carefulseal128.chatgpt.site/?editar=1'
+            assert page.locator('form.login').count()==0
+            fit()
+            print('OK',width,'px · leitura sem Supabase, oito artigos, filtros e acesso editorial',flush=True)
+            context.close()
+            continue
         if width==390:
             role('button','Abrir menu').click()
             page.locator('.mininav').get_by_text('Acervo',exact=True).click()

@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto'
 import {spawn} from 'node:child_process'
 import {setTimeout as delay} from 'node:timers/promises'
 
-export async function fixture(){
+export async function fixture(publicMode=false){
   const editor=randomUUID(),key=randomUUID(),secret=randomUUID(),password=randomUUID()
   const email='editor@example.test'
   const articles=new Map(),files=new Map(),views=new Map(),tokens=new Map(),refresh=new Map()
@@ -74,10 +74,11 @@ export async function fixture(){
   const port=String(temp.address().port)
   temp.close()
   const base='http://127.0.0.1:'+port
-  const child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',port],{
+  const preload=publicMode?['--import','./scripts/public-fixture.mjs']:[]
+  const child=spawn(process.execPath,[...preload,'node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',port],{
     stdio:['ignore','inherit','inherit'],
     env:{PATH:process.env.PATH,NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1',
-      SUPABASE_URL:'http://127.0.0.1:'+fake.address().port,SUPABASE_SECRET_KEY:secret,
+      SUPABASE_URL:publicMode?'':'http://127.0.0.1:'+fake.address().port,SUPABASE_SECRET_KEY:secret,
       SUPABASE_PUBLISHABLE_KEY:key,MASSOCO_EDITOR_ID:editor}
   })
   function close(){child.kill();fake.close();fake.closeAllConnections()}
