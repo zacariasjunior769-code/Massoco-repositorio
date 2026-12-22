@@ -1,0 +1,60 @@
+name: Validar Massoco
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Validar o esquema num PostgreSQL temporário
+        run: |
+          set -euo pipefail
+          export PATH="$(pg_config --bindir):$PATH"
+          export PGHOST="$(mktemp -d)"
+          export PGDATA="$PGHOST/cluster"
+          initdb -D "$PGDATA" --auth-local=trust --auth-host=reject >/dev/null
+          pg_ctl -D "$PGDATA" -o "-k $PGHOST -c listen_addresses=''" -w start
+          trap 'pg_ctl -D "$PGDATA" -m fast stop' EXIT
+          psql -X -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon;
+          create role authenticated;
+          create role service_role bypassrls;
+          create schema storage;
+          create table storage.buckets (
+            id text primary key, name text, public boolean,
+            file_size_limit bigint, allowed_mime_types text[]
+          );
+          \i supabase/001_massoco.sql
+          \i supabase/verificar.sql
+          SQL
+      - name: Instalar e testar
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+      - name: Compilar e validar as APIs com o simulador
+        run: |
+          npm run build
+          npm run test:integration
+      - name: Testar navegação e edição no Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          npm run test:browser
